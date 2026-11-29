@@ -14,7 +14,7 @@ import { chromium } from "@playwright/test";
 
 const BASE = process.env.BASE_URL ?? "http://127.0.0.1:3000";
 const SHOTS = new URL("./screenshots/", import.meta.url).pathname.slice(1);
-const routes = ["/", "/services", "/about", "/contact", "/design-system"];
+const routes = ["/", "/services", "/about", "/contact", "/design-system", "/app", "/app/transactions", "/app/reconcile", "/app/reports"];
 const widths = [360, 375, 390, 430, 768, 1024, 1280, 1440];
 
 mkdirSync(SHOTS, { recursive: true });
@@ -22,6 +22,12 @@ mkdirSync(SHOTS, { recursive: true });
 const problems = [];
 const log = (m) => console.log(m);
 const browser = await chromium.launch();
+
+/* React's `ViewTransition` renders a `<div vt-update>` around a route's
+   content, so a page's top-level sections are main's grandchildren rather than
+   its children. Naming that one wrapper keeps the count as strict as
+   `main > section` was — an unexpected wrapper still fails. */
+const TOP_SECTIONS = "main > section, main > div[vt-update] > section";
 
 /* --- every route at every breakpoint: status, overflow, console --- */
 for (const width of widths) {
@@ -350,14 +356,23 @@ for (const [width, expected] of [
     if (levels[i] - levels[i - 1] > 1)
       problems.push(`home: heading jumps h${levels[i - 1]} -> h${levels[i]}`);
 
-  const sections = await page.locator("main > section").count();
+  const sections = await page.locator(TOP_SECTIONS).count();
   if (sections < 8) problems.push(`home: ${sections} sections, expected 8`);
 
   // every CTA must resolve to a real route
   const hrefs = await page.evaluate(() =>
     [...document.querySelectorAll("main a")].map((a) => a.getAttribute("href")),
   );
-  const allowed = new Set(["/", "/services", "/about", "/contact"]);
+  const allowed = new Set([
+    "/",
+    "/services",
+    "/about",
+    "/contact",
+    "/app",
+    "/app/transactions",
+    "/app/reconcile",
+    "/app/reports",
+  ]);
   // Service links carry an anchor (/services#tax-preparation). The route is the
   // part that has to exist, so compare with the fragment stripped.
   const bad = [...new Set(hrefs)].filter(
@@ -404,7 +419,7 @@ for (const [width, expected] of [
       problems.push(`services: heading jumps h${levels[i - 1]} -> h${levels[i]}`);
 
   // hero + index + 5 service sections + catch-up + one closing band
-  const sections = await page.locator("main > section").count();
+  const sections = await page.locator(TOP_SECTIONS).count();
   if (sections !== 9) problems.push(`services: ${sections} sections, expected 9`);
 
   // the page must close on exactly one consultation band, not a stack
@@ -446,7 +461,7 @@ for (const [width, expected] of [
   const hrefs = await page.evaluate(() =>
     [...document.querySelectorAll("main a")].map((a) => a.getAttribute("href")),
   );
-  const allowedRoutes = new Set(["/", "/services", "/about", "/contact"]);
+  const allowedRoutes = new Set(["/", "/services", "/about", "/contact", "/app"]);
   // Same-page anchors ("#tax-preparation") have no route part; the dangling
   // anchor check above already proves they resolve.
   const badHrefs = [...new Set(hrefs)].filter(
@@ -506,13 +521,13 @@ for (const [width, expected] of [
     if (levels[i] - levels[i - 1] > 1)
       problems.push(`about: heading jumps h${levels[i - 1]} -> h${levels[i]}`);
 
-  const sections = await page.locator("main > section").count();
+  const sections = await page.locator(TOP_SECTIONS).count();
   if (sections !== 8) problems.push(`about: ${sections} sections, expected 8`);
 
   const hrefs = await page.evaluate(() =>
     [...document.querySelectorAll("main a")].map((a) => a.getAttribute("href")),
   );
-  const allowedRoutes = new Set(["/", "/services", "/about", "/contact"]);
+  const allowedRoutes = new Set(["/", "/services", "/about", "/contact", "/app"]);
   const badHrefs = [...new Set(hrefs)].filter(
     (h) => !h.startsWith("#") && !allowedRoutes.has(h.replace(/#.*$/, "")),
   );
@@ -570,7 +585,7 @@ for (const [width, expected] of [
     if (levels[i] - levels[i - 1] > 1)
       problems.push(`contact: heading jumps h${levels[i - 1]} -> h${levels[i]}`);
 
-  const sections = await page.locator("main > section").count();
+  const sections = await page.locator(TOP_SECTIONS).count();
   if (sections !== 5) problems.push(`contact: ${sections} sections, expected 5`);
 
   // every control must have a real label, and nothing may describe a missing id
@@ -651,7 +666,7 @@ for (const [width, expected] of [
   const hrefs = await page.evaluate(() =>
     [...document.querySelectorAll("main a")].map((a) => a.getAttribute("href")),
   );
-  const allowedRoutes = new Set(["/", "/services", "/about", "/contact"]);
+  const allowedRoutes = new Set(["/", "/services", "/about", "/contact", "/app"]);
   const badHrefs = [...new Set(hrefs)].filter(
     (h) => !h.startsWith("#") && !allowedRoutes.has(h.replace(/#.*$/, "")),
   );
@@ -952,6 +967,8 @@ log("contact form: one column under sm, full-width fields, form ahead of direct 
     problems.push("robots.txt: does not allow /");
   if (!/Disallow:\s*\/design-system/m.test(robotsTxt))
     problems.push("robots.txt: does not disallow /design-system");
+  if (!/Disallow:\s*\/app\s*$/m.test(robotsTxt))
+    problems.push("robots.txt: does not disallow the /app demo workspace");
   for (const route of publicRoutes.slice(1))
     if (new RegExp(`Disallow:\\s*${route}\\s*$`, "m").test(robotsTxt))
       problems.push(`robots.txt: blocks ${route}`);

@@ -3,7 +3,7 @@ import { Container } from "@/components/ui/container";
 import { Text } from "@/components/ui/typography";
 import { Wordmark } from "@/components/layout/wordmark";
 import { FooterClosing } from "@/components/layout/footer-closing";
-import { footerNav, services, contact, siteConfig } from "@/lib/site-config";
+import { footerNav, services, contact, siteConfig, demo } from "@/lib/site-config";
 
 function ColumnHeading({ children }: { children: React.ReactNode }) {
   return (
@@ -16,7 +16,14 @@ const linkStyles =
 
 export function SiteFooter() {
   return (
-    <footer className="on-dark bg-ink-surface text-ink-inverse">
+    /* Named for the same reason as the header, but to fix a worse artefact:
+       pages differ in height, so an unnamed footer sits at two different
+       offsets in the old and new root snapshots and cross-fades into a
+       visible second copy of itself. Named, it simply moves. */
+    <footer
+      style={{ viewTransitionName: "site-footer" }}
+      className="on-dark bg-ink-surface text-ink-inverse"
+    >
       <Container>
         <FooterClosing />
 
@@ -38,6 +45,15 @@ export function SiteFooter() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link
+                  href={demo.href}
+                  className="inline-flex items-center gap-2 text-body-sm text-ink-inverse/90 underline decoration-ink-inverse/30 underline-offset-4 transition-colors [transition-duration:var(--duration-fast)] hover:text-white hover:decoration-ink-inverse/70"
+                >
+                  <span className="size-1.5 rounded-full bg-positive" />
+                  {demo.label}
+                </Link>
+              </li>
             </ul>
           </nav>
 

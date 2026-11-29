@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { mainNav, cta } from "@/lib/site-config";
-import { MenuIcon, CloseIcon } from "@/components/icons";
+import { mainNav, cta, demo } from "@/lib/site-config";
+import { MenuIcon, CloseIcon, ArrowRightIcon } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/button";
 
 /**
@@ -79,12 +79,27 @@ export function MobileNav() {
               })}
             </ul>
 
+            <Link
+              href={demo.href}
+              onClick={() => setOpen(false)}
+              className="mt-6 flex min-h-12 items-center justify-between gap-3 rounded-md border border-accent-border bg-accent-soft px-4 text-h4 text-accent"
+            >
+              <span className="flex items-center gap-2.5">
+                <span className="relative flex size-2">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-positive opacity-60" />
+                  <span className="relative inline-flex size-2 rounded-full bg-positive" />
+                </span>
+                {demo.label}
+              </span>
+              <ArrowRightIcon size={18} />
+            </Link>
+
             <ButtonLink
               href={cta.primary.href}
               size="lg"
               fullWidth
               onClick={() => setOpen(false)}
-              className="mt-6"
+              className="mt-3"
             >
               {cta.primary.label}
             </ButtonLink>

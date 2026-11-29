@@ -143,6 +143,20 @@
   --shadow-subtle: 0 1px 2px 0 rgb(26 28 26 / 0.04);
   --shadow-raised:
     0 1px 3px 0 rgb(26 28 26 / 0.05), 0 10px 28px -14px rgb(26 28 26 / 0.12);
+  /* Reached only while a panel is actively tilted under the pointer. Deeper
+     than --shadow-raised but still a paper shadow: tight contact edge, wide
+     soft falloff, no coloured glow. */
+  --shadow-lifted:
+    0 2px 4px 0 rgb(26 28 26 / 0.06), 0 24px 56px -20px rgb(26 28 26 / 0.2);
+
+  /* ---------------------------------------------------------------------
+     DEPTH
+     The only 3D on this site. A statement sitting on a desk under a tilted
+     head — not a floating card. Perspective is deliberately long: a short
+     one exaggerates the rotation into something that reads as a toy.
+     --------------------------------------------------------------------- */
+  --perspective-panel: 1400px;
+  --tilt-max: 4deg;
 
   /* ---------------------------------------------------------------------
      MOTION — subtle, intentional, calm
@@ -383,4 +397,1112 @@
       clip-path: none;
     }
   }
+
+  /* -----------------------------------------------------------------------
+     STAGGER
+     Rows of a block arriving in sequence, like a statement being printed
+     rather than a page appearing whole.
+
+     The trigger lives on the group, not on each row. Observing every row
+     individually looks correct on a short list and wrong on a long one: the
+     last row would still be sitting out its accumulated delay well after it
+     scrolled into view. One trigger means the cascade always describes the
+     moment the group arrived.
+
+     Capped at eight steps. Past that the tail waits long enough that the
+     block reads as broken rather than choreographed.
+     ----------------------------------------------------------------------- */
+  .stagger > * {
+    opacity: 0;
+    translate: 0 10px;
+    transition:
+      opacity var(--duration-reveal) var(--ease-out-soft),
+      translate var(--duration-reveal) var(--ease-out-soft);
+    transition-delay: calc(
+      var(--stagger-index, 0) * var(--stagger-step, 70ms)
+    );
+  }
+
+  .stagger[data-revealed="true"] > * {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .stagger > *:nth-child(2) {
+    --stagger-index: 1;
+  }
+  .stagger > *:nth-child(3) {
+    --stagger-index: 2;
+  }
+  .stagger > *:nth-child(4) {
+    --stagger-index: 3;
+  }
+  .stagger > *:nth-child(5) {
+    --stagger-index: 4;
+  }
+  .stagger > *:nth-child(6) {
+    --stagger-index: 5;
+  }
+  .stagger > *:nth-child(7) {
+    --stagger-index: 6;
+  }
+  .stagger > *:nth-child(n + 8) {
+    --stagger-index: 7;
+  }
+
+  /* Same contract as `.reveal`: content must never stay hidden because a
+     preference or a missing script kept the flag from being set. */
+  @media (prefers-reduced-motion: reduce) {
+    .stagger > * {
+      opacity: 1;
+      translate: 0 0;
+      transition-delay: 0ms;
+    }
+  }
+
+  @media (scripting: none) {
+    .stagger > * {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  /* -----------------------------------------------------------------------
+     TILT
+     Pointer-tracked perspective on a single panel. The rotation lives in two
+     custom properties set by the Tilt primitive; everything else — including
+     the resting state — is CSS, so a client that never runs the script gets
+     a correctly composed flat panel rather than an untransformed one.
+
+     `transform` is transitioned only on settle: following the pointer must be
+     immediate or the panel lags behind the cursor, but releasing it should
+     ease back. The primitive swaps `data-tilting` to switch between them.
+     ----------------------------------------------------------------------- */
+  .tilt {
+    perspective: var(--perspective-panel);
+  }
+
+  .tilt-panel {
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
+    transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    transition:
+      transform var(--duration-slow) var(--ease-out-soft),
+      box-shadow var(--duration-slow) var(--ease-out-soft);
+  }
+
+  /* `will-change` only while the panel is actually being tracked — left on
+     permanently it holds a compositor layer for a panel nobody is touching. */
+  .tilt[data-tilting="true"] .tilt-panel {
+    box-shadow: var(--shadow-lifted);
+    will-change: transform;
+    transition:
+      transform var(--duration-instant) linear,
+      box-shadow var(--duration-slow) var(--ease-out-soft);
+  }
+
+  /* A sheen, not a gloss: one wide, soft highlight tracking the pointer. White
+     over ivory is only a step or two of lightness even at this alpha, which is
+     the point — anything reading as a specular hit turns paper into glass.
+     It sits beneath the panel's text (the hero's sheen element carries the
+     negative z-index), so the alpha brightens the stock and never mutes ink. */
+  .tilt-sheen {
+    background: radial-gradient(
+      38rem circle at var(--sheen-x, 50%) var(--sheen-y, 0%),
+      rgb(255 255 255 / 0.5),
+      transparent 60%
+    );
+    opacity: 0;
+    transition: opacity var(--duration-slow) var(--ease-out-soft);
+  }
+
+  .tilt[data-tilting="true"] .tilt-sheen {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tilt-panel {
+      transform: none;
+    }
+
+    .tilt-sheen {
+      display: none;
+    }
+  }
+
+  /* -----------------------------------------------------------------------
+     PAPER STACK
+     Two offset sheets behind a panel, suggesting a bound set of statements.
+     Drawn as pseudo-elements on a wrapper rather than as extra DOM.
+
+     Deliberately not `z-index: -1`: within a stacking context an element's
+     own background paints *below* its negative-z children, so the sheets
+     would lay their top borders across the face of the panel. Raising the
+     panel instead keeps the sheets to the sliver that escapes behind it.
+     ----------------------------------------------------------------------- */
+  .paper-stack {
+    position: relative;
+    border-radius: var(--radius-lg);
+  }
+
+  .paper-stack > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .paper-stack::before,
+  .paper-stack::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--color-border);
+    border-radius: inherit;
+    background-color: var(--color-surface);
+    transition: translate var(--duration-slow) var(--ease-out-soft);
+  }
+
+  .paper-stack::before {
+    translate: 0 6px;
+  }
+
+  .paper-stack::after {
+    translate: 0 12px;
+    border-color: var(--color-border);
+    opacity: 0.6;
+  }
+
+  .tilt[data-tilting="true"] .paper-stack::before {
+    translate: 0 10px;
+  }
+
+  .tilt[data-tilting="true"] .paper-stack::after {
+    translate: 0 20px;
+  }
+
+  /* -----------------------------------------------------------------------
+     LEDGER DRIFT
+     Backdrop ruling slides against the content as a section crosses the
+     viewport. Scroll-driven, so it costs no JavaScript and burns no frames
+     while the section is off screen.
+
+     The ruling is moved by its `background-position`, not by translating the
+     box. Translating would carry the element's edges and its fade mask along
+     with it, exposing a band of unruled space at the top of the section at
+     one end of the travel; shifting the gradient inside a box that never
+     moves cannot do that, and a whole-row shift is seamless besides.
+
+     Reduced motion is handled by scoping the whole rule rather than by the
+     global `animation-duration` escape hatch, which does nothing here: a
+     progress-driven animation ignores duration entirely.
+     ----------------------------------------------------------------------- */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .ledger-drift {
+        animation: ledger-shift linear both;
+        animation-timeline: view();
+        animation-range: cover 0% cover 100%;
+      }
+    }
+  }
+
+  @keyframes ledger-shift {
+    from {
+      background-position: 0 calc(var(--drift-distance, 1.5rem) * -1);
+    }
+    to {
+      background-position: 0 var(--drift-distance, 1.5rem);
+    }
+  }
+
+  /* -----------------------------------------------------------------------
+     NAV UNDERLINE
+     Wipes in from the leading edge on hover, and sits persistently under the
+     current route. Scaling a pseudo-element keeps the link's own metrics
+     untouched, so nothing reflows and the row never shifts by a pixel.
+     ----------------------------------------------------------------------- */
+  .nav-link {
+    position: relative;
+  }
+
+  .nav-link::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: var(--underline-offset, -1px);
+    height: 1px;
+    background-color: var(--underline-color, var(--color-accent));
+    scale: 0 1;
+    transform-origin: left center;
+    transition: scale var(--duration-base) var(--ease-out-soft);
+  }
+
+  .nav-link:hover::after,
+  .nav-link:focus-visible::after,
+  .nav-link[aria-current="page"]::after {
+    scale: 1 1;
+  }
+
+  /* Retracts toward the trailing edge, so the underline leaves the way a
+     pointer moving on would carry it rather than rewinding. */
+  .nav-link:not(:hover):not([aria-current="page"])::after {
+    transform-origin: right center;
+  }
 }
+
+/* =========================================================================
+   VIEW TRANSITIONS
+   A short lift-and-fade between routes. Not a directional slide: this site
+   is four peer pages with no hierarchy to encode, and sliding the full
+   viewport is the motion most likely to bother a sensitive reader.
+   ========================================================================= */
+
+/* The transition overlay swallows clicks for its whole duration. Letting them
+   through keeps the header usable mid-navigation. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.page-step) {
+  animation: 140ms var(--ease-in-out-soft) both page-fade reverse;
+}
+
+::view-transition-new(.page-step) {
+  animation:
+    260ms var(--ease-out-soft) 100ms both page-fade,
+    420ms var(--ease-out-soft) both page-lift;
+}
+
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes page-lift {
+  from {
+    translate: 0 8px;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+/* The header is the reader's fixed anchor across a navigation. Snapshotting
+   it would cross-fade two identical headers and make it shimmer, so it is
+   held still and kept above the transitioning content. The assistant dock is
+   named for the same reason: it is fixed, it survives the navigation, and an
+   open panel must not fade out and back in underneath the answer being read. */
+::view-transition-group(site-header),
+::view-transition-group(site-footer),
+::view-transition-group(assistant-dock) {
+  animation: none;
+}
+
+::view-transition-group(site-header) {
+  z-index: 100;
+}
+
+/* Above the held header, since the panel overlaps it when fully open. */
+::view-transition-group(assistant-dock) {
+  z-index: 110;
+}
+
+/* The old snapshot is dropped rather than faded: holding both copies on
+   screen for even a moment is what produces the flash of two headers. */
+::view-transition-old(site-header),
+::view-transition-old(site-footer),
+::view-transition-old(assistant-dock) {
+  display: none;
+}
+
+::view-transition-new(site-header),
+::view-transition-new(site-footer),
+::view-transition-new(assistant-dock) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* =========================================================================
+   CLEARLEDGER — MOTION & PRODUCT LAYER
+   Appended on top of the editorial system above. Same palette, more life:
+   atmospheric fields, a cinematic hero, and the workspace surfaces used by
+   the live demo under /app.
+   ========================================================================= */
+
+@theme {
+  /* Workspace surfaces — a touch cooler than the marketing canvas so dense
+     financial UI stays legible, but still warm enough to belong. */
+  --color-app-canvas: #f4f3ed;
+  --color-app-surface: #ffffff;
+  --color-app-raised: #faf9f4;
+  --color-app-sunken: #efede5;
+  --color-app-border: #e5e1d6;
+  --color-app-border-strong: #d3cec0;
+  --color-app-ink: #17201b;
+  --color-app-muted: #647068;
+  --color-app-faint: #8b958e;
+
+  /* Dark rail */
+  --color-rail: #111a15;
+  --color-rail-raised: #1a251f;
+  --color-rail-line: #2a362f;
+  --color-rail-ink: #eef1ec;
+  --color-rail-muted: #8d9b92;
+
+  /* Data accents — muted, never neon */
+  --color-sage: #dfe9dd;
+  --color-mint: #b7d2bc;
+  --color-amber: #b98a4e;
+  --color-clay: #a9603f;
+  --color-sky: #557585;
+  --color-plum: #6d5a74;
+
+  --radius-app: 0.875rem;
+  --radius-app-lg: 1.25rem;
+
+  --shadow-card:
+    0 1px 2px 0 rgb(23 32 27 / 0.04), 0 14px 40px -28px rgb(23 32 27 / 0.22);
+  --shadow-float:
+    0 2px 4px 0 rgb(23 32 27 / 0.05), 0 32px 70px -28px rgb(23 32 27 / 0.28);
+
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --duration-hero: 900ms;
+  --duration-slowest: 1200ms;
+}
+
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+/* =========================================================================
+   ATMOSPHERE
+   ========================================================================= */
+
+@layer components {
+  .ambient-field {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(72px);
+    will-change: transform;
+  }
+
+  .ambient-field--sage {
+    top: -22rem;
+    left: -18rem;
+    width: 58rem;
+    height: 58rem;
+    background: radial-gradient(circle, rgb(183 210 188 / 0.55), transparent 68%);
+    opacity: 0.55;
+    animation: ambient-a 30s ease-in-out infinite alternate;
+  }
+
+  .ambient-field--sand {
+    top: 18%;
+    right: -24rem;
+    width: 52rem;
+    height: 52rem;
+    background: radial-gradient(circle, rgb(219 202 168 / 0.45), transparent 68%);
+    opacity: 0.5;
+    animation: ambient-b 38s ease-in-out infinite alternate;
+  }
+
+  .ambient-field--mist {
+    bottom: -28rem;
+    left: 24%;
+    width: 54rem;
+    height: 54rem;
+    background: radial-gradient(circle, rgb(203 216 210 / 0.42), transparent 70%);
+    opacity: 0.45;
+    animation: ambient-c 34s ease-in-out infinite alternate;
+  }
+
+  .grain-layer {
+    position: absolute;
+    inset: 0;
+    opacity: 0.032;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+  }
+
+  @keyframes ambient-a {
+    from {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+      transform: translate3d(5rem, 3rem, 0) scale(1.08);
+    }
+  }
+
+  @keyframes ambient-b {
+    from {
+      transform: translate3d(0, 0, 0) scale(1.05);
+    }
+    to {
+      transform: translate3d(-4rem, -5rem, 0) scale(0.95);
+    }
+  }
+
+  @keyframes ambient-c {
+    from {
+      transform: translate3d(0, 0, 0) scale(0.98);
+    }
+    to {
+      transform: translate3d(3rem, -3rem, 0) scale(1.06);
+    }
+  }
+
+  /* =======================================================================
+     HERO CHOREOGRAPHY
+     ======================================================================= */
+
+  .hero-word {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(0.7em) rotate(1.5deg);
+    filter: blur(10px);
+    animation: hero-word-in var(--duration-hero) var(--ease-expo) both;
+    animation-delay: calc(var(--i, 0) * 72ms + 80ms);
+  }
+
+  .hero-rise {
+    opacity: 0;
+    transform: translateY(18px);
+    animation: hero-rise-in 900ms var(--ease-expo) both;
+    animation-delay: var(--hero-delay, 500ms);
+  }
+
+  .hero-fade {
+    opacity: 0;
+    animation: hero-fade-in 1100ms var(--ease-out-soft) both;
+    animation-delay: var(--hero-delay, 650ms);
+  }
+
+  @keyframes hero-word-in {
+    to {
+      opacity: 1;
+      transform: translateY(0) rotate(0deg);
+      filter: blur(0);
+    }
+  }
+
+  @keyframes hero-rise-in {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes hero-fade-in {
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* A soft light that sweeps across the headline once, then settles. */
+  .hero-shimmer {
+    background-image: linear-gradient(
+      100deg,
+      var(--color-ink) 30%,
+      #3f6a52 45%,
+      #8a6a3a 52%,
+      var(--color-ink) 68%
+    );
+    background-size: 250% 100%;
+    background-position: 100% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: hero-shimmer 6s var(--ease-in-out-soft) 1.4s infinite;
+  }
+
+  @keyframes hero-shimmer {
+    0%,
+    55% {
+      background-position: 100% 0;
+    }
+    75%,
+    100% {
+      background-position: 0 0;
+    }
+  }
+
+  /* =======================================================================
+     3D HERO SCENE
+     ======================================================================= */
+
+  .scene {
+    perspective: 1500px;
+    perspective-origin: 55% 45%;
+  }
+
+  .scene-stage {
+    transform-style: preserve-3d;
+    transform: rotateX(calc(var(--ry, 0) * -1deg)) rotateY(calc(var(--rx, 0) * 1deg));
+    transition: transform 500ms var(--ease-out-soft);
+  }
+
+  .scene-layer {
+    transform-style: preserve-3d;
+    translate: 0 0;
+    transition: translate 600ms var(--ease-out-soft);
+  }
+
+  .scene[data-pointer="true"] .scene-layer {
+    transition-duration: 120ms;
+  }
+
+  .scene-sheet {
+    transform-style: preserve-3d;
+    box-shadow: var(--shadow-float);
+  }
+
+  .scene-float {
+    animation: scene-float 7s ease-in-out infinite;
+    animation-delay: var(--float-delay, 0s);
+  }
+
+  .scene-float--slow {
+    animation-duration: 10s;
+  }
+
+  @keyframes scene-float {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -12px;
+    }
+  }
+
+  .orbit {
+    animation: orbit-spin 42s linear infinite;
+  }
+
+  @keyframes orbit-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  /* =======================================================================
+     APP SURFACES
+     ======================================================================= */
+
+  .app-card {
+    position: relative;
+    border: 1px solid var(--color-app-border);
+    border-radius: var(--radius-app);
+    background-color: var(--color-app-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .app-card--flat {
+    box-shadow: none;
+  }
+
+  .app-card--hover {
+    transition:
+      transform var(--duration-base) var(--ease-out-soft),
+      box-shadow var(--duration-base) var(--ease-out-soft),
+      border-color var(--duration-base) var(--ease-out-soft);
+  }
+
+  .app-card--hover:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-app-border-strong);
+    box-shadow: var(--shadow-float);
+  }
+
+  .rail-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 2.5rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-rail-muted);
+    transition:
+      background-color var(--duration-fast) var(--ease-out-soft),
+      color var(--duration-fast) var(--ease-out-soft);
+  }
+
+  .rail-item:hover {
+    background-color: rgb(255 255 255 / 0.055);
+    color: var(--color-rail-ink);
+  }
+
+  .rail-item[data-active="true"] {
+    background-color: rgb(255 255 255 / 0.085);
+    color: var(--color-rail-ink);
+  }
+
+  .rail-item[data-active="true"]::before {
+    content: "";
+    position: absolute;
+    left: -0.75rem;
+    top: 50%;
+    width: 2px;
+    height: 1.1rem;
+    translate: 0 -50%;
+    border-radius: 2px;
+    background: linear-gradient(to bottom, var(--color-mint), #7fae8c);
+    box-shadow: 0 0 12px rgb(183 210 188 / 0.5);
+  }
+
+  /* =======================================================================
+     CHARTS
+     ======================================================================= */
+
+  .chart-line {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: chart-draw 1500ms var(--ease-expo) forwards;
+    animation-delay: var(--chart-delay, 200ms);
+  }
+
+  @keyframes chart-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .chart-bar {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: chart-bar-in 900ms var(--ease-expo) both;
+    animation-delay: calc(var(--bar-i, 0) * 60ms + 150ms);
+  }
+
+  @keyframes chart-bar-in {
+    from {
+      transform: scaleY(0.02);
+      opacity: 0;
+    }
+    to {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+  }
+
+  .donut-seg {
+    animation: donut-in 1100ms var(--ease-expo) both;
+    animation-delay: calc(var(--seg-i, 0) * 90ms + 150ms);
+  }
+
+  @keyframes donut-in {
+    from {
+      stroke-dasharray: 0 100;
+    }
+  }
+
+  .chart-tip {
+    animation: tip-in 140ms var(--ease-out-soft) both;
+  }
+
+  @keyframes tip-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  /* =======================================================================
+     LOADING / SKELETON
+     ======================================================================= */
+
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      var(--color-app-sunken) 20%,
+      #f8f6f0 40%,
+      var(--color-app-sunken) 60%
+    );
+    background-size: 300% 100%;
+    animation: skeleton-sweep 1.5s ease-in-out infinite;
+    border-radius: 0.4rem;
+  }
+
+  @keyframes skeleton-sweep {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+
+  .sync-dot {
+    animation: sync-pulse 1.8s ease-in-out infinite;
+  }
+
+  @keyframes sync-pulse {
+    0%,
+    100% {
+      opacity: 1;
+      box-shadow: 0 0 0 0 rgb(46 107 79 / 0.3);
+    }
+    50% {
+      opacity: 0.75;
+      box-shadow: 0 0 0 5px rgb(46 107 79 / 0);
+    }
+  }
+
+  /* =======================================================================
+     INTERACTIONS
+     ======================================================================= */
+
+  .spotlight {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .spotlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      26rem circle at var(--spot-x, 50%) var(--spot-y, 0%),
+      rgb(255 255 255 / 0.55),
+      transparent 62%
+    );
+    opacity: 0;
+    transition: opacity var(--duration-slow) var(--ease-out-soft);
+  }
+
+  .spotlight:hover::before {
+    opacity: 1;
+  }
+
+  .lift {
+    transition:
+      translate var(--duration-base) var(--ease-out-soft),
+      box-shadow var(--duration-base) var(--ease-out-soft);
+  }
+
+  .lift:hover {
+    translate: 0 -3px;
+    box-shadow: var(--shadow-float);
+  }
+
+  .press:active {
+    scale: 0.985;
+  }
+
+  .magnetic {
+    transition: translate 260ms var(--ease-spring);
+  }
+
+  .shine {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .shine::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 55%;
+    height: 100%;
+    background: linear-gradient(
+      100deg,
+      transparent,
+      rgb(255 255 255 / 0.35),
+      transparent
+    );
+    transform: skewX(-18deg);
+    transition: left 700ms var(--ease-out-soft);
+  }
+
+  .shine:hover::after {
+    left: 130%;
+  }
+
+  .marquee {
+    overflow: hidden;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 8%,
+      black 92%,
+      transparent
+    );
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee-scroll 46s linear infinite;
+  }
+
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+
+  @keyframes marquee-scroll {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* =======================================================================
+     APP ROUTE TRANSITIONS
+     ======================================================================= */
+
+  @keyframes modal-pop {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes overlay-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes drawer-in {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+    }
+  }
+
+  @keyframes match-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    60% {
+      transform: scale(1.015);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes shake {
+    10%,
+    90% {
+      transform: translateX(-1px);
+    }
+    20%,
+    80% {
+      transform: translateX(2px);
+    }
+    30%,
+    50%,
+    70% {
+      transform: translateX(-3px);
+    }
+    40%,
+    60% {
+      transform: translateX(3px);
+    }
+  }
+
+  @keyframes scan {
+    from {
+      top: 0%;
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    to {
+      top: 100%;
+      opacity: 0;
+    }
+  }
+
+  @keyframes confetti-fall {
+    0% {
+      opacity: 0;
+      transform: translate3d(0, -10px, 0) rotate(0deg);
+    }
+    10% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(var(--drift, 0px), 120px, 0) rotate(320deg);
+    }
+  }
+
+  @keyframes typing-caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-up-soft {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  .fade-up-soft {
+    animation: fade-up-soft 500ms var(--ease-expo) both;
+    animation-delay: var(--delay, 0ms);
+  }
+
+  .match-pop {
+    animation: match-pop 380ms var(--ease-spring) both;
+  }
+
+  .shake {
+    animation: shake 380ms var(--ease-out-soft) both;
+  }
+
+  .typing-caret {
+    animation: typing-caret 1s step-end infinite;
+  }
+
+  ::view-transition-old(.app-page) {
+    animation: 140ms var(--ease-in-out-soft) both app-page-out;
+  }
+
+  ::view-transition-new(.app-page) {
+    animation: 360ms var(--ease-expo) both app-page-in;
+  }
+
+  @keyframes app-page-out {
+    to {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+
+  @keyframes app-page-in {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+
+  /* =======================================================================
+     CTA AURORA
+     ======================================================================= */
+
+  .aurora {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .aurora::before {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    z-index: -1;
+    background:
+      radial-gradient(38% 42% at 30% 40%, rgb(183 210 188 / 0.42), transparent 70%),
+      radial-gradient(34% 38% at 70% 60%, rgb(185 138 78 / 0.22), transparent 70%),
+      radial-gradient(30% 34% at 50% 20%, rgb(85 117 133 / 0.2), transparent 70%);
+    animation: aurora-turn 24s ease-in-out infinite alternate;
+  }
+
+  @keyframes aurora-turn {
+    from {
+      transform: rotate(0deg) scale(1);
+    }
+    to {
+      transform: rotate(12deg) scale(1.15);
+    }
+  }
+
+  /* =======================================================================
+     REDUCED MOTION + NO SCRIPT FALLBACKS
+     ======================================================================= */
+
+  @media (prefers-reduced-motion: reduce) {
+    .ambient-field,
+    .scene-float,
+    .orbit,
+    .hero-shimmer,
+    .aurora::before,
+    .sync-dot,
+    .marquee-track,
+    .chart-line,
+    .chart-bar,
+    .donut-seg,
+    .skeleton {
+      animation: none !important;
+    }
+
+    .hero-word,
+    .hero-rise,
+    .hero-fade {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+
+    .hero-shimmer {
+      color: var(--color-ink);
+      background: none;
+      -webkit-text-fill-color: currentColor;
+    }
+
+    .chart-line {
+      stroke-dashoffset: 0;
+    }
+
+    .scene-stage,
+    .scene-layer {
+      transform: none;
+      translate: 0 0;
+    }
+
+    .skeleton {
+      background: var(--color-app-sunken);
+    }
+  }
+
+  @media (scripting: none) {
+    .hero-word,
+    .hero-rise,
+    .hero-fade {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
+}
+

@@ -1,97 +1,150 @@
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { ButtonLink } from "@/components/ui/button";
-import { Heading, Text } from "@/components/ui/typography";
-import { LedgerLines } from "@/components/financial/ledger-lines";
-import { StatementRow } from "@/components/financial/statement-row";
-import { HeroSparkLine } from "@/components/home/hero-spark-line";
-import { IllustrativeNote } from "@/components/financial/illustrative-note";
 import { cta } from "@/lib/site-config";
+import { HeroScene } from "@/components/home/hero-scene";
 
-/* Invented for demonstration. Shown inside a panel that labels itself as
-   illustrative, so it can never read as a real client's figures. */
-const summary = [
-  { label: "Revenue", value: "$84,240" },
-  { label: "Expenses", value: "$31,820" },
+const headline: { text: string; accent?: boolean }[][] = [
+  [{ text: "Clear" }, { text: "books." }],
+  [{ text: "Confident", accent: true }, { text: "decisions." }],
 ];
-const netValue = "$52,420";
-const trend = [38, 41, 39, 46, 44, 52, 49, 58, 55, 63, 61, 68];
 
 export function HomeHero() {
+  let index = 0;
+
   return (
-    <Section spacing="lg" className="relative overflow-hidden">
-      <LedgerLines
-        rowHeight={40}
-        className="absolute inset-x-0 top-0 h-2/3 opacity-45"
+    <Section
+      spacing="lg"
+      className="relative overflow-hidden pb-[clamp(4rem,9vw,7.5rem)] pt-[clamp(2.5rem,6vw,5rem)]"
+    >
+      {/* Hero-local atmosphere: a warm field behind the type and a soft
+          horizon under the scene. Purely decorative. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          background:
+            "radial-gradient(52% 48% at 12% 18%, color-mix(in oklab, var(--color-sage) 55%, transparent), transparent 72%), radial-gradient(46% 46% at 86% 32%, color-mix(in oklab, var(--color-amber) 10%, transparent), transparent 70%)",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-border-strong to-transparent"
       />
 
       <Container className="relative">
-        <div className="grid items-center gap-14 lg:grid-cols-12 lg:gap-8">
-          <div className="lg:col-span-6">
-            <Heading as="h1" variant="display" className="text-ink">
-              Clear Books. Confident Business Decisions.
-            </Heading>
+        <div className="grid items-center gap-14 lg:grid-cols-12 lg:gap-6">
+          {/* -------------------------------------------------------------
+              COPY
+              ------------------------------------------------------------- */}
+          <div className="lg:col-span-6 xl:col-span-6">
+            <p className="hero-fade inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1.5 text-[0.7rem] font-medium text-ink-secondary backdrop-blur-sm">
+              <span className="relative flex size-1.5">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-positive opacity-60" />
+                <span className="relative inline-flex size-1.5 rounded-full bg-positive" />
+              </span>
+              Bookkeeping, tax &amp; payroll for US small business
+            </p>
 
-            <Text size="lg" measure className="mt-6">
-              Professional bookkeeping and tax services that give small
-              businesses the clarity, accuracy, and confidence to move forward.
-            </Text>
+            <h1 className="mt-6 font-serif text-[clamp(2.7rem,2rem+3.6vw,4.6rem)] leading-[0.98] tracking-[-0.035em] text-ink">
+              {headline.map((line, lineIndex) => (
+                <span key={lineIndex} className="block">
+                  {line.map((word) => {
+                    const i = index++;
+                    return (
+                      <span key={word.text}>
+                        <span
+                          className={
+                            word.accent
+                              ? "hero-word italic text-accent"
+                              : "hero-word"
+                          }
+                          style={{ ["--i" as string]: i }}
+                        >
+                          {word.text}
+                        </span>
+                        {word.text !== "decisions." && " "}
+                      </span>
+                    );
+                  })}
+                </span>
+              ))}
+            </h1>
 
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <ButtonLink href={cta.primary.href} size="lg">
-                {cta.primary.label}
+            <p
+              className="hero-rise mt-6 max-w-[34rem] text-[1.02rem] leading-relaxed text-ink-secondary"
+              style={{ ["--hero-delay" as string]: "620ms" }}
+            >
+              Your books, kept current every month and explained in plain
+              English. No jargon, no surprise invoices — just a clear view of
+              what your business earned and what to do next.
+            </p>
+
+            <div
+              className="hero-rise mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"
+              style={{ ["--hero-delay" as string]: "760ms" }}
+            >
+              <ButtonLink href={cta.demo.href} size="lg" className="group">
+                {cta.demo.label}
+                <span
+                  aria-hidden="true"
+                  className="transition-transform duration-300 group-hover:translate-x-0.5"
+                >
+                  →
+                </span>
               </ButtonLink>
               <ButtonLink
-                href={cta.secondary.href}
+                href={cta.primary.href}
                 variant="secondary"
                 size="lg"
               >
-                {cta.secondary.label}
+                {cta.primary.label}
               </ButtonLink>
             </div>
+
+            <ul
+              className="hero-fade mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.72rem] text-ink-tertiary"
+              style={{ ["--hero-delay" as string]: "900ms" }}
+            >
+              {[
+                "No signup",
+                "Fictional sample data",
+                "Every button works",
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-1.5">
+                  <span className="flex size-4 items-center justify-center rounded-full bg-accent-soft text-accent">
+                    <svg
+                      viewBox="0 0 12 12"
+                      className="size-2.5"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M2.5 6.2 4.8 8.5 9.5 3.8"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                  {item}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="lg:col-span-5 lg:col-start-8">
-            <ReportPanel />
+          {/* -------------------------------------------------------------
+              SCENE
+              ------------------------------------------------------------- */}
+          <div
+            className="hero-fade lg:col-span-6 lg:pl-6 xl:pl-10"
+            style={{ ["--hero-delay" as string]: "380ms" }}
+          >
+            <HeroScene />
           </div>
         </div>
       </Container>
     </Section>
-  );
-}
-
-/** An abstract picture of organised financial information — the state a client
-    arrives at, rather than a dashboard they would ever log into. */
-function ReportPanel() {
-  return (
-    <figure className="rounded-lg border border-border bg-surface shadow-raised">
-      <figcaption className="flex items-baseline justify-between gap-4 border-b border-border px-6 py-4">
-        <span className="text-eyebrow uppercase text-ink-tertiary">
-          Monthly summary
-        </span>
-        <span className="text-caption text-ink-tertiary">Illustrative</span>
-      </figcaption>
-
-      <div className="flex flex-col gap-4 px-6 py-6">
-        {summary.map((row) => (
-          <StatementRow key={row.label} label={row.label} value={row.value} />
-        ))}
-
-        <hr className="border-t border-border-strong" />
-
-        <StatementRow label="Net" value={netValue} emphasis />
-      </div>
-
-      <div className="border-t border-border px-6 py-6">
-        <HeroSparkLine data={trend} height={72} />
-        <p className="mt-3 text-caption text-ink-tertiary">
-          Twelve months of recorded activity
-        </p>
-      </div>
-
-      <div className="border-t border-border px-6 py-4">
-        <IllustrativeNote />
-      </div>
-    </figure>
   );
 }

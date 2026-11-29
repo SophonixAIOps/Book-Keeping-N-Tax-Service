@@ -13,6 +13,10 @@
 # testing
 /coverage
 /tests/screenshots
+/tests/review
+
+# local agent settings (may hold tokens)
+.claude/settings.local.json
 
 # next.js
 /.next/

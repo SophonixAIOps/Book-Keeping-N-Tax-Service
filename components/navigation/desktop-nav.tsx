@@ -18,15 +18,12 @@ export function DesktopNav() {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative inline-flex h-16 items-center text-nav transition-colors",
+                /* `nav-link` owns the underline: it wipes in from the leading
+                   edge and retracts toward the trailing one, so the rule reads
+                   as following the pointer rather than blinking on. */
+                "nav-link inline-flex h-16 items-center text-nav transition-colors",
                 "[transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-out-soft)]",
-                /* Underline is drawn on a pseudo-element so the link never
-                   shifts as it thickens on hover. */
-                "after:absolute after:inset-x-0 after:bottom-[-1px] after:h-px after:bg-accent after:transition-opacity",
-                "after:[transition-duration:var(--duration-fast)]",
-                active
-                  ? "text-ink after:opacity-100"
-                  : "text-ink-secondary hover:text-ink after:opacity-0 hover:after:opacity-100",
+                active ? "text-ink" : "text-ink-secondary hover:text-ink",
               )}
             >
               {item.label}

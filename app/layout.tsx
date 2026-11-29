@@ -1,7 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
 import { Inter, Instrument_Serif } from "next/font/google";
-import { SiteHeader } from "@/components/layout/site-header";
-import { SiteFooter } from "@/components/layout/site-footer";
 import { siteConfig } from "@/lib/site-config";
 import { siteTitle, siteUrl } from "@/lib/seo";
 import "./globals.css";
@@ -31,7 +30,12 @@ export const metadata: Metadata = {
   description: siteConfig.tagline,
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export const viewport: Viewport = {
+  themeColor: "#fbfaf6",
+  colorScheme: "light",
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
   /* `globals.css` sets `scroll-behavior: smooth` for in-page anchors. Next 16 no
      longer neutralises that during route transitions unless it is told to, so
      without `data-scroll-behavior` a route change animates the scroll to top. */
@@ -41,20 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-scroll-behavior="smooth"
       className={`${inter.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans">
-        <a
-          href="#main-content"
-          className="absolute left-4 top-4 z-60 inline-flex h-11 -translate-y-24 items-center rounded-md border border-border-ink bg-surface px-4 text-button text-ink transition-transform [transition-duration:var(--duration-fast)] focus-visible:translate-y-0"
-        >
-          Skip to content
-        </a>
-
-        <SiteHeader />
-        <main id="main-content" className="flex-1">
-          {children}
-        </main>
-        <SiteFooter />
-      </body>
+      <body className="min-h-full font-sans">{children}</body>
     </html>
   );
 }

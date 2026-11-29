@@ -21,6 +21,14 @@ export const mainNav = [
   { label: "Contact", href: "/contact" },
 ] as const;
 
+/** The live product demo. Kept out of `footerNav` on purpose: that list is also
+ *  the sitemap, and a sample workspace should never be a search result. */
+export const demo = {
+  label: "Live demo",
+  href: "/app",
+  description: "A working workspace with sample data. No signup, no setup.",
+} as const;
+
 /** Includes Home, which the header expresses through the wordmark instead. */
 export const footerNav = [
   { label: "Home", href: "/" },
@@ -110,6 +118,7 @@ export const location = {
 export const cta = {
   primary: { label: "Schedule a Consultation", href: "/contact" },
   secondary: { label: "Explore Our Services", href: "/services" },
+  demo: { label: "Open the live demo", href: "/app" },
   /** Heading for the footer's closing prompt. Deliberately distinct from
       `primary.label` so the heading never simply restates its own button. */
   closingHeading: "Ready to get your books in order?",

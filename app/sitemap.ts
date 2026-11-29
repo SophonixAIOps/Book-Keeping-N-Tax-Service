@@ -3,8 +3,9 @@ import { footerNav } from "@/lib/site-config";
 import { absoluteUrl } from "@/lib/seo";
 
 /**
- * The four public routes only. `/design-system` is a specimen page carrying
- * `robots: { index: false }` and is deliberately absent.
+ * The four public routes only. `/design-system` is a specimen page and `/app`
+ * is a fictional demo workspace; both carry `robots: { index: false }` and are
+ * deliberately absent.
  *
  * Until `NEXT_PUBLIC_SITE_URL` is set at build time these entries are
  * root-relative. The sitemap spec requires absolute URLs, so setting that

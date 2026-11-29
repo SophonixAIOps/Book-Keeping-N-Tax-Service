@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { CountUp } from "@/components/financial/count-up";
 import { TrendUpIcon, TrendDownIcon } from "@/components/icons";
 
 type FigureStatProps = {
@@ -23,7 +24,11 @@ export function FigureStat({
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <span className="font-serif text-figure numeric text-ink">{value}</span>
+      {/* `numeric` matters more than usual here: tabular figures keep the
+          digits from jittering sideways while the count runs. */}
+      <span className="font-serif text-figure numeric text-ink">
+        <CountUp value={value} />
+      </span>
       <span className="text-caption text-ink-tertiary">{label}</span>
       {delta && (
         <span

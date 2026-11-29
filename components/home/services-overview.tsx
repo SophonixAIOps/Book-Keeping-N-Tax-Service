@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
-import { Reveal } from "@/components/ui/reveal";
+import { Stagger } from "@/components/ui/reveal";
 import { Eyebrow, Heading, Text } from "@/components/ui/typography";
 import { ArrowRightIcon } from "@/components/icons";
 import { services, cta } from "@/lib/site-config";
@@ -24,35 +24,35 @@ export function ServicesOverview() {
           </Text>
         </div>
 
-        <Reveal>
-          <ul className="mt-14 border-t border-border">
-            {services.map((service, index) => (
-              <li key={service.label}>
-                <Link
-                  href={service.href}
-                  className="group grid grid-cols-[auto_1fr_auto] items-baseline gap-x-5 gap-y-2 border-b border-border py-7 transition-colors [transition-duration:var(--duration-fast)] hover:bg-surface-muted lg:grid-cols-[4rem_20rem_1fr_auto] lg:gap-x-8"
-                >
-                  <span className="numeric text-caption text-ink-tertiary transition-colors [transition-duration:var(--duration-fast)] group-hover:text-accent">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
+        {/* The directory reads as a printed list, so the rows arrive as one —
+            each landing just after the row above it. */}
+        <Stagger as="ul" className="mt-14 border-t border-border">
+          {services.map((service, index) => (
+            <li key={service.label}>
+              <Link
+                href={service.href}
+                className="group grid grid-cols-[auto_1fr_auto] items-baseline gap-x-5 gap-y-2 border-b border-border py-7 transition-colors [transition-duration:var(--duration-fast)] hover:bg-surface-muted lg:grid-cols-[4rem_20rem_1fr_auto] lg:gap-x-8"
+              >
+                <span className="numeric text-caption text-ink-tertiary transition-colors [transition-duration:var(--duration-fast)] group-hover:text-accent">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
 
-                  <span className="font-serif text-h2 leading-tight text-ink">
-                    {service.label}
-                  </span>
+                <span className="font-serif text-h2 leading-tight text-ink">
+                  {service.label}
+                </span>
 
-                  <span className="col-start-2 text-body-sm text-ink-secondary lg:col-start-3 lg:max-w-measure">
-                    {service.summary}
-                  </span>
+                <span className="col-start-2 text-body-sm text-ink-secondary lg:col-start-3 lg:max-w-measure">
+                  {service.summary}
+                </span>
 
-                  <ArrowRightIcon
-                    size={20}
-                    className="col-start-3 row-start-1 self-center text-ink-tertiary transition-[color,transform] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-out-soft)] group-hover:translate-x-1 group-hover:text-accent lg:col-start-4"
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Reveal>
+                <ArrowRightIcon
+                  size={20}
+                  className="col-start-3 row-start-1 self-center text-ink-tertiary transition-[color,transform] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-out-soft)] group-hover:translate-x-1 group-hover:text-accent lg:col-start-4"
+                />
+              </Link>
+            </li>
+          ))}
+        </Stagger>
 
         <Link
           href={cta.secondary.href}
